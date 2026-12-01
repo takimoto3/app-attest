@@ -2,6 +2,7 @@ package cbor
 
 import (
 	"bytes"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -273,6 +274,30 @@ func TestDecoder_Len(t *testing.T) {
 		t.Fatalf("Len() = %d, want 0", got)
 	}
 }
+
+func TestDecoder_ReadByteStringIntegerOverflow(t *testing.T) {
+	var lenBuf [8]byte
+	binary.BigEndian.PutUint64(lenBuf[:], uint64(math.MaxInt)+1)
+
+	// 0x5b = ByteString (major type 2) with additional info 27 (8-byte length).
+	data := append([]byte{0x5b}, lenBuf[:]...)
+	dec := NewDecoder(data)
+
+	_, ai, err := dec.ReadHeader()
+	if err != nil {
+		t.Fatalf("ReadHeader() error = %v", err)
+	}
+
+	_, err = dec.ReadByteString(ai)
+	if !errors.Is(err, ErrIntegerOverflow) {
+		t.Fatalf("ReadByteString() error = %v, want %v", err, ErrIntegerOverflow)
+	}
+	if got, want := dec.pos, 9; got != want {
+		t.Errorf("pos = %d, want %d", got, want)
+	}
+}
+
+// benchmark -----------------
 
 var benchIntSmall = []byte{0x0a}             // 10
 var benchIntAdd24 = []byte{0x18, 0x64}       // 100

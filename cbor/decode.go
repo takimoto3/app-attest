@@ -48,8 +48,12 @@ func NewDecoder(data []byte) *Decoder {
 }
 
 // readN returns the next n bytes from the input buffer.
-// If insufficient data remains, io.ErrUnexpectedEOF is returned.
+// It returns ErrIntegerOverflow if n exceeds math.MaxInt, or
+// io.ErrUnexpectedEOF if insufficient data remains.
 func (d *Decoder) readN(n uint64) ([]byte, error) {
+	if n > uint64(math.MaxInt) {
+		return nil, ErrIntegerOverflow
+	}
 	remaining := uint64(len(d.data) - d.pos)
 	if n > remaining {
 		return nil, io.ErrUnexpectedEOF
