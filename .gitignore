@@ -18,6 +18,7 @@
 # These are ignored because they contain environment-specific or temporary data.
 testdata/*.json
 fraud/receipt/testdata/*.json
+/testdata/investigation/
 
 # macOS generated files
 .DS_Store
