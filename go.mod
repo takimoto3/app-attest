@@ -10,5 +10,3 @@ require (
 	github.com/takimoto3/appleapi-core v1.2.2
 	github.com/tenntenn/testtime v0.3.2
 )
-
-require golang.org/x/crypto v0.57.0 // indirect
