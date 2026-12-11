@@ -2,7 +2,9 @@ package attest
 
 import (
 	"bytes"
+	"crypto"
 	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/sha256"
 	"crypto/x509"
 	"encoding/asn1"
@@ -14,7 +16,9 @@ import (
 	"github.com/takimoto3/app-attest/cbor"
 )
 
-const maxX5CCerts = 8
+const maxX5CCerts = 2
+
+var ErrUnsupportedKeyAlgorithm = errors.New("attest: unsupported key algorithm")
 
 // expectedACL is the expected access policy hash (aclBlob) for macOS App Attest keys
 // under SIP and Full Security mode (OID 1.2.840.113635.100.8.6).
@@ -182,6 +186,9 @@ type AttestationService struct {
 
 	// App Identifier (format: teamID + "." + bundleID)
 	AppID string
+
+	// CanVerifyCert overrides the default certificate public key validation.
+	CanVerifyCert func(crypto.PublicKey) bool
 }
 
 func NewAttestationService(pool *x509.CertPool, appID string) *AttestationService {
@@ -239,10 +246,16 @@ func (service *AttestationService) verify(platform Platform, attestObj *Attestat
 	if err != nil {
 		return nil, fmt.Errorf("attest: parsing certificate from ASN.1 data failed: %w", err)
 	}
+	if !service.canVerifyCert(credCert.PublicKey) {
+		return nil, fmt.Errorf("attest: invalid key algorithm: %T in credential certificate: %w", credCert.PublicKey, ErrUnsupportedKeyAlgorithm)
+	}
 	for i, certDER := range x5chain[1:] {
 		cert, err := x509.ParseCertificate(certDER)
 		if err != nil {
 			return nil, fmt.Errorf("attest: parsing intermediate certificate at index %d failed: %w", i+1, err)
+		}
+		if !service.canVerifyCert(cert.PublicKey) {
+			return nil, fmt.Errorf("attest: invalid key algorithm: %T in intermediate certificate at index %d: %w", cert.PublicKey, i+1, ErrUnsupportedKeyAlgorithm)
 		}
 		intermediates.AddCert(cert)
 	}
@@ -257,6 +270,20 @@ func (service *AttestationService) verify(platform Platform, attestObj *Attestat
 
 	// 2-9. The chain is trusted at this point; verify the remaining claims.
 	return verifyAttestationClaims(platform, attestObj, credCert, identifier, clientDataHash, keyID)
+}
+
+func (service *AttestationService) canVerifyCert(key crypto.PublicKey) bool {
+	if service.CanVerifyCert != nil {
+		return service.CanVerifyCert(key)
+	}
+	switch key := key.(type) {
+	case *ecdsa.PublicKey:
+		switch key.Curve {
+		case elliptic.P256(), elliptic.P384(), elliptic.P521():
+			return true
+		}
+	}
+	return false
 }
 
 // verifyCredentialCertificate verifies an App Attest credential chain without applying

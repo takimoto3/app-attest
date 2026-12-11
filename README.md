@@ -9,6 +9,15 @@ App-Attest is a Go package that implements the server-side validation of both at
 * Validate assertions (including the iOS 27+ bundle version / validation category extensions)
 * Assess fraud risk by requesting and analyzing risk data from Apple's servers
 
+## Security Considerations
+
+> [!IMPORTANT]
+> Applications should enforce request body size limits and validate incoming data
+> when accepting App Attest attestation and assertion objects.
+>
+> We recommend applying these protections at both the WAF or reverse proxy and
+> application levels.
+
 ## System Requirements
 
 * Go 1.26 (or newer)

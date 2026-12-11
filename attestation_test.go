@@ -117,7 +117,7 @@ func newTestChain(t testing.TB) *testChain {
 	t.Helper()
 	now := time.Now()
 
-	rootKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	rootKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func newTestChain(t testing.TB) *testChain {
 	}
 
 	// Intermediate CA
-	intermediateKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	intermediateKey, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1143,7 +1143,7 @@ func TestAttStmt_UnmarshalCBOR(t *testing.T) {
 					[]byte{0x89}, // CBOR array(9)
 				},
 			),
-			wantErr: expectError(fmt.Sprintf(`x5c array too large (key "x5c"): got %d, max %d`, 9, 8)),
+			wantErr: expectError(fmt.Sprintf(`x5c array too large (key "x5c"): got %d, max %d`, 9, 2)),
 		},
 		"duplicate receipt key": {
 			data: cborMap(
